@@ -5,7 +5,7 @@ import {api,post,type Row} from '@/lib/client';
 import {captureShortcut} from '@/lib/capture-shortcuts';
 import {CAPTURE_LOCK_EVENT,captureLockDuration,storeCaptureLock,storedCaptureLock} from '@/lib/capture-lock';
 
-type Violation='screenshot'|'screen_recording'|'screen_selection'|'print'|'devtools'|'focus_lost';
+type Violation='screenshot'|'screen_recording'|'screen_selection'|'print'|'devtools';
 type YouTubePlayer={playVideo:()=>void;pauseVideo:()=>void;stopVideo:()=>void;seekTo:(time:number,allowSeekAhead:boolean)=>void;setVolume:(volume:number)=>void;mute:()=>void;unMute:()=>void;setPlaybackRate:(rate:number)=>void;getCurrentTime:()=>number;getDuration:()=>number;getVideoLoadedFraction:()=>number;getPlayerState:()=>number;getIframe:()=>HTMLIFrameElement;destroy:()=>void};
 // YouTube shows its title, channel, logo and "more videos" links whenever the video is not playing.
 const YT_IDLE_STATES=new Set([-1,0,2,5]);
@@ -150,20 +150,10 @@ export function ProtectedVideo({lesson,streamUrl,protectedStream=null,embedUrl,u
     // Windows delivers PrintScreen only on keyup, so both phases are watched.
     const securityKey=(event:KeyboardEvent)=>{const type=captureShortcut(event);if(type){event.preventDefault();event.stopPropagation();if(type==='screenshot')void navigator.clipboard?.writeText('').catch(()=>{});if(event.repeat||Date.now()-lastShortcut.current<1500)return;lastShortcut.current=Date.now();record(type);return;}const key=event.key.toLowerCase();if((event.ctrlKey||event.metaKey)&&['u','s','p'].includes(key)){event.preventDefault();event.stopPropagation();}};
     const beforePrint=()=>{pause();setCurtain(true);},context=(event:MouseEvent)=>{if((event.target as Element)?.closest('.video-wrap'))event.preventDefault();},selection=(event:Event)=>{if((event.target as Element)?.closest('.video-wrap'))event.preventDefault();};
-    // Snipping and recording tools swallow their shortcuts, so the page only sees its window lose focus.
-    // Leaving the lesson window is therefore treated as a capture attempt.
-    const lostFocus=()=>{pause();setCurtain(true);record('focus_lost');};
-    // Clicking into the Drive player blurs this window without leaving the page, so that one blur is ignored.
-    const hide=()=>{if(document.activeElement===drive.current)return;lostFocus();};
-    const focus=()=>{if(!blocked)setCurtain(false);};
-    const visibility=()=>{if(document.hidden)lostFocus();else focus();};
-    // While focus is inside the Drive player, key presses and blur never reach this page. document.hasFocus() still
-    // turns false when the student switches to another app (a snipping or recording tool), so it is polled instead.
-    // Counting starts only once the page has had focus, so opening a lesson in a background window is not a violation.
-    let hadFocus=document.hasFocus(),away=false;
-    const focusWatch=window.setInterval(()=>{if(document.hasFocus()){hadFocus=true;away=false;return;}if(hadFocus&&!away){away=true;lostFocus();}},400);
-    window.addEventListener('blur',hide);window.addEventListener('focus',focus);document.addEventListener('visibilitychange',visibility);window.addEventListener('keydown',securityKey,true);window.addEventListener('keyup',securityKey,true);window.addEventListener('beforeprint',beforePrint);document.addEventListener('contextmenu',context,true);document.addEventListener('selectstart',selection,true);document.addEventListener('dragstart',selection,true);const fs=()=>setFullscreen(document.fullscreenElement===container.current);document.addEventListener('fullscreenchange',fs);
-    return()=>{window.clearInterval(focusWatch);window.removeEventListener('blur',hide);window.removeEventListener('focus',focus);document.removeEventListener('visibilitychange',visibility);window.removeEventListener('keydown',securityKey,true);window.removeEventListener('keyup',securityKey,true);window.removeEventListener('beforeprint',beforePrint);document.removeEventListener('contextmenu',context,true);document.removeEventListener('selectstart',selection,true);document.removeEventListener('dragstart',selection,true);document.removeEventListener('fullscreenchange',fs);};
+    // Leaving the lesson window (another tab or app) is not watched: the video keeps its state and nothing is reported.
+    const afterPrint=()=>{if(!blocked)setCurtain(false);};
+    window.addEventListener('keydown',securityKey,true);window.addEventListener('keyup',securityKey,true);window.addEventListener('beforeprint',beforePrint);window.addEventListener('afterprint',afterPrint);document.addEventListener('contextmenu',context,true);document.addEventListener('selectstart',selection,true);document.addEventListener('dragstart',selection,true);const fs=()=>setFullscreen(document.fullscreenElement===container.current);document.addEventListener('fullscreenchange',fs);
+    return()=>{window.removeEventListener('keydown',securityKey,true);window.removeEventListener('keyup',securityKey,true);window.removeEventListener('beforeprint',beforePrint);window.removeEventListener('afterprint',afterPrint);document.removeEventListener('contextmenu',context,true);document.removeEventListener('selectstart',selection,true);document.removeEventListener('dragstart',selection,true);document.removeEventListener('fullscreenchange',fs);};
   },[pause,user,isFile]);
 
   const toggle=()=>{if(isDrive){drive.current?.focus();return;}if(isFile&&video.current){if(video.current.paused)void video.current.play();else video.current.pause();return;}const player=youtube.current;if(!player)return;const state=player.getPlayerState();if(state===1){player.pauseVideo();return;}if(state===0)player.seekTo(0,true);player.playVideo();
