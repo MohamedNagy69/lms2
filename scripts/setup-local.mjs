@@ -25,7 +25,7 @@ if(!state){
   state={port,password:randomBytes(24).toString('hex'),rootPassword:randomBytes(24).toString('hex'),database:'mudarris_next',user:'mudarris_app',initialized:false};
   await fs.writeFile(statePath,JSON.stringify(state),{mode:0o600});
 }
-async function connect(password){return mysql.createConnection({host:'127.0.0.1',port:state.port,user:'root',password,connectTimeout:1000});}
+async function connect(password){return mysql.createConnection({host:'127.0.0.1',port:state.port,user:'root',password,connectTimeout:1000,allowPublicKeyRetrieval:true});}
 let connection;try{connection=await connect(state.rootPassword);}catch{}
 if(!connection){
   await fs.mkdir(datadir,{recursive:true});

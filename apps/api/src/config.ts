@@ -18,6 +18,10 @@ function findProjectRoot() {
   return process.cwd();
 }
 
+function loopbackHost(host: string) {
+  return ['localhost', '127.0.0.1', '::1'].includes(host.trim().toLowerCase());
+}
+
 export const projectRoot = findProjectRoot();
 dotenv.config({ path: path.join(projectRoot, '.env') });
 export const config = {
@@ -33,6 +37,9 @@ export const config = {
     user: process.env.MYSQL_USER || 'root', password: process.env.MYSQL_PASSWORD || '',
     database: process.env.MYSQL_DATABASE || 'mudarris', charset: 'utf8mb4', timezone: '+00:00',
     connectionLimit: 10, decimalNumbers: true, supportBigNumbers: true,
+    // mysql2 3.26+ refuses to fetch MySQL 8's RSA key over plain TCP. On a loopback connection there is no network
+    // path to tamper with, so it stays allowed there; a remote server needs TLS or MYSQL_ALLOW_PUBLIC_KEY_RETRIEVAL=1.
+    allowPublicKeyRetrieval: loopbackHost(process.env.MYSQL_HOST || '127.0.0.1') || process.env.MYSQL_ALLOW_PUBLIC_KEY_RETRIEVAL === '1',
   },
   site: {
     site_name: process.env.SITE_NAME || 'منصة الغيطي',

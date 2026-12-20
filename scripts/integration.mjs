@@ -9,7 +9,7 @@ import bcrypt from 'bcryptjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
 const state=JSON.parse(await fs.readFile(path.join(root,'.local/mysql.json'),'utf8'));
 const dbName=`mudarris_test_${randomBytes(5).toString('hex')}`,port=4400+Math.floor(Math.random()*500);
-const admin=await mysql.createConnection({host:'127.0.0.1',port:state.port,user:'root',password:state.rootPassword});
+const admin=await mysql.createConnection({host:'127.0.0.1',port:state.port,user:'root',password:state.rootPassword,allowPublicKeyRetrieval:true});
 // WEB_ORIGIN is pinned to the Origin the test client sends, so the run does not depend on the port in the local .env.
 const env={...process.env,MYSQL_DATABASE:dbName,API_PORT:String(port),WEB_ORIGIN:'http://localhost:3000',NOTIFICATIONS_ENABLED:'0',UPLOAD_ROOT:`.local/test-uploads/${dbName}`};
 let connection,server,log='',checks=0;
@@ -28,7 +28,7 @@ try{
   await admin.query(`CREATE DATABASE \`${dbName}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`);
   await admin.query(`GRANT ALL PRIVILEGES ON \`${dbName}\`.* TO 'mudarris_app'@'127.0.0.1'`);
   await run(['--import','tsx','apps/api/src/db/migrate.ts']);
-  connection=await mysql.createConnection({host:'127.0.0.1',port:state.port,user:state.user,password:state.password,database:dbName});
+  connection=await mysql.createConnection({host:'127.0.0.1',port:state.port,user:state.user,password:state.password,database:dbName,allowPublicKeyRetrieval:true});
   const password=randomBytes(18).toString('base64url');
   await connection.query("INSERT INTO users(username,password,first_name,role,bio) VALUES ('instructor',?,'Instructor','teacher','')",[await bcrypt.hash(password,10)]);
   const legacy=`pbkdf2_sha256$100000$legacySalt$${pbkdf2Sync(password,'legacySalt',100000,32,'sha256').toString('base64')}`;

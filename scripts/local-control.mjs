@@ -83,7 +83,7 @@ if(command==='start'){
   // MySQL is asked to shut down (a clean stop that flushes data), not killed.
   try{
     const state=JSON.parse(await fs.readFile(path.join(root,'.local','mysql.json'),'utf8'));
-    const connection=await mysql.createConnection({host:'127.0.0.1',port:state.port,user:'root',password:state.rootPassword,connectTimeout:2000});
+    const connection=await mysql.createConnection({host:'127.0.0.1',port:state.port,user:'root',password:state.rootPassword,connectTimeout:2000,allowPublicKeyRetrieval:true});
     await connection.query('SHUTDOWN');await connection.end().catch(()=>{});
     for(let i=0;i<20&&listeners(state.port).length;i++)await sleep(500);
     console.log(listeners(state.port).length?'قاعدة البيانات لسه بتقفل…':'تم إيقاف قاعدة البيانات.');

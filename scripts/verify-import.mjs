@@ -8,7 +8,7 @@ import dotenv from 'dotenv';
 const root=fileURLToPath(new URL('../',import.meta.url));dotenv.config({path:path.join(root,'.env')});
 const mapping={grade:'grades',user:'users',course:'courses',lecture:'lectures',lesson:'lessons',attachment:'attachments',enrollment:'enrollments',accesscode:'access_codes',lessonprogress:'lesson_progress',exam:'exams',question:'questions',choice:'choices',examattempt:'exam_attempts',attemptanswer:'attempt_answers',announcement:'announcements',testimonial:'testimonials',contactmessage:'contact_messages',studentdevice:'student_devices',parentreportview:'parent_report_views'};
 const source=new DatabaseSync(path.join(root,'.local/source-snapshot.sqlite3'),{readOnly:true});
-const conn=await mysql.createConnection({host:process.env.MYSQL_HOST,port:Number(process.env.MYSQL_PORT),user:process.env.MYSQL_USER,password:process.env.MYSQL_PASSWORD,database:process.env.MYSQL_DATABASE,timezone:'+00:00'});
+const conn=await mysql.createConnection({host:process.env.MYSQL_HOST,port:Number(process.env.MYSQL_PORT),user:process.env.MYSQL_USER,password:process.env.MYSQL_PASSWORD,database:process.env.MYSQL_DATABASE,timezone:'+00:00',allowPublicKeyRetrieval:['localhost','127.0.0.1','::1'].includes(String(process.env.MYSQL_HOST||'').toLowerCase())||process.env.MYSQL_ALLOW_PUBLIC_KEY_RETRIEVAL==='1'});
 const counts={},mismatches=[];let checked=0,mediaCount=0;
 function normalized(value,type){if(value===null)return null;if(type.startsWith('datetime')||type==='date'){let text=value instanceof Date?value.toISOString():String(value).replace(' ','T');if(!/(?:Z|[+-]\d\d:\d\d)$/i.test(text))text+='Z';return new Date(text).toISOString();}return String(value);}
 try{
